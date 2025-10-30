@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { useToast } from './Toast'
 
 interface AuthFormProps {
   onSuccess: () => void
@@ -13,6 +14,7 @@ export default function AuthForm({ onSuccess }: AuthFormProps) {
   const [isSignUp, setIsSignUp] = useState(false)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
+  const { addToast } = useToast()
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -29,6 +31,7 @@ export default function AuthForm({ onSuccess }: AuthFormProps) {
           }
         })
         if (error) throw error
+        addToast('Check your email for verification link!', 'success')
         setMessage('Check your email for verification link!')
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -36,10 +39,13 @@ export default function AuthForm({ onSuccess }: AuthFormProps) {
           password,
         })
         if (error) throw error
+        addToast('Signed in successfully!', 'success', 2000)
         onSuccess()
       }
     } catch (error: any) {
-      setMessage(error.message)
+      const errorMessage = error.message || 'An error occurred'
+      setMessage(errorMessage)
+      addToast(errorMessage, 'error')
     } finally {
       setLoading(false)
     }

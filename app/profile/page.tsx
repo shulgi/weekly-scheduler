@@ -7,6 +7,7 @@ import { ProfileService } from '@/lib/profileService'
 import { User, Upload, Eye, EyeOff, ArrowLeft, Check, X, ExternalLink, Copy } from 'lucide-react'
 import type { UserProfile } from '@/types'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
+import { useToast } from '@/components/Toast'
 
 export default function ProfilePage() {
   const router = useRouter()
@@ -26,6 +27,7 @@ export default function ProfilePage() {
   const [showPasswords, setShowPasswords] = useState(false)
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
+  const { addToast } = useToast()
   
   // Messages
   const [message, setMessage] = useState('')
@@ -169,11 +171,14 @@ export default function ProfilePage() {
 
       setMessage('Profile updated successfully!')
       setMessageType('success')
+      addToast('Profile updated successfully!', 'success')
       setAvatarFile(null)
 
     } catch (error: any) {
-      setMessage(error.message)
+      const errorMessage = error.message || 'Failed to save profile'
+      setMessage(errorMessage)
       setMessageType('error')
+      addToast(errorMessage, 'error')
     } finally {
       setSaving(false)
     }
@@ -310,13 +315,18 @@ export default function ProfilePage() {
                   </div>
                   <button
                     onClick={() => {
-                      navigator.clipboard.writeText(`https://${username.toLowerCase()}.weeklyscheduler.vercel.app`)
-                      setMessage('Public schedule URL copied!')
-                      setMessageType('success')
-                      setTimeout(() => setMessage(''), 3000)
+                      navigator.clipboard.writeText(`https://${username.toLowerCase()}.weeklyscheduler.vercel.app`).then(() => {
+                        setMessage('Public schedule URL copied!')
+                        setMessageType('success')
+                        addToast('Public schedule URL copied!', 'success', 2000)
+                        setTimeout(() => setMessage(''), 3000)
+                      }).catch(() => {
+                        addToast('Failed to copy URL', 'error')
+                      })
                     }}
                     className="p-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
                     title="Copy URL"
+                    aria-label="Copy public schedule URL"
                   >
                     <Copy size={16} />
                   </button>
